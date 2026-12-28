@@ -3,6 +3,10 @@ from pydantic import BaseModel
 from database import engine, Base, SessionLocal
 from auth import password_hash
 from models import TaskDB, UserDB
+from fastapi import Depends
+from fastapi.security import OAuth2PasswordRequestForm
+from auth import password_hash, create_token
+
 
 class Task(BaseModel):
     title: str
@@ -138,7 +142,18 @@ def signup(user: UserCreate):
         new_user = UserDB(username=user.username, hashed_password = hashed)
         db.add(new_user)
         db.commit()
-        
+
      # 4. reply without the password
     return {"message": "User created successfully", "username": user.username}
 
+
+# endpoints for login
+@app.post("/login")
+def login(form: OAuth2PasswordRequestForm = Depends()):
+    with SessionLocal() as db:
+        user = db.query(UserDB).filter(UserDB.username == form.username).first()
+
+    if user is None or not password_hash.verify(form.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Wrong username or password")
+
+    return {"access_token": create_token(user.id), "token_type": "bearer"}
