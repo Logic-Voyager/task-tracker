@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from database import engine, Base
+import models
 
 class Task(BaseModel):
     title: str
@@ -7,6 +9,7 @@ class Task(BaseModel):
     done: bool = False
 
 app = FastAPI()
+Base.metadata.create_all(bind=engine)
 tasks = []
 next_id = 1
 
