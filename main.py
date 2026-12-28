@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from database import engine, Base
-import models
+from database import engine, Base, SessionLocal
+from models import TaskDB
 
 class Task(BaseModel):
     title: str
@@ -11,22 +11,33 @@ class Task(BaseModel):
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
 tasks = []
-next_id = 1
+# next_id = 1
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
-# create a new task
+# # create a new task
+# @app.post("/tasks")
+# def create_task(task: Task):
+#     global next_id
+#     task_dict = task.model_dump()
+#     task_dict["id"] = next_id
+#     next_id += 1
+#     tasks.append(task_dict)
+
+#     return {"message": "Task created successfully", "task": task_dict}
+
+# create a new task connected to database
 @app.post("/tasks")
 def create_task(task: Task):
-    global next_id
-    task_dict = task.model_dump()
-    task_dict["id"] = next_id
-    next_id += 1
-    tasks.append(task_dict)
+    with SessionLocal() as db:
+        new_task = TaskDB(**task.model_dump())
+        db.add(new_task)
+        db.commit()
+        db.refresh(new_task)
 
-    return {"message": "Task created successfully", "task": task_dict}
+    return {"message": "Task created successfully", "task": new_task}
 
 @app.get("/tasks")
 # to get all tasks
