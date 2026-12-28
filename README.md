@@ -45,9 +45,7 @@ You need [Git](https://git-scm.com/) and [Docker Desktop](https://www.docker.com
    docker compose up --build
    ```
 
-4. Open <http://localhost:8000/docs>.
-
-## Run without Docker
+4. Open <http://localhost:8000> for the app, or <http://localhost:8000/docs> for the API docs.
 
 You need Python 3.12 and a running MySQL server.
 
