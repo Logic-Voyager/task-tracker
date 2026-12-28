@@ -39,19 +39,36 @@ def create_task(task: Task):
 
     return {"message": "Task created successfully", "task": new_task}
 
+# @app.get("/tasks")
+# # to get all tasks
+# def get_all_tasks():
+#     return tasks
+
 @app.get("/tasks")
 # to get all tasks
 def get_all_tasks():
+    with SessionLocal() as db:
+        tasks = db.query(TaskDB).all()
     return tasks
+
+# @app.get("/tasks/{task_id}")
+# # to get a specific task by ID
+# def get_task(task_id: int):
+#     for task in tasks:
+#         if task["id"] == task_id:
+#             return task
+#     raise HTTPException(status_code=404, detail="Task not found")
+
 
 @app.get("/tasks/{task_id}")
 # to get a specific task by ID
 def get_task(task_id: int):
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-    raise HTTPException(status_code=404, detail="Task not found")
+    with SessionLocal() as db:
+        task= db.get(TaskDB, task_id)
 
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
 
 # updating task
 @app.put("/tasks/{task_id}")
