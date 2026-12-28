@@ -1,11 +1,17 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from database import engine, Base, SessionLocal
+#signup
 from auth import password_hash
 from models import TaskDB, UserDB
+#login
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from auth import password_hash, create_token
+#use of token
+from fastapi.security import OAuth2PasswordBearer
+from auth import SECRET_KEY
+import jwt
 
 
 class Task(BaseModel):
@@ -19,6 +25,17 @@ class UserCreate(BaseModel):
 
 
 app = FastAPI()
+
+# Protect the task routes, so only logged-in users can use them.
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+
+def get_current_user_id(token: str = Depends(oauth2_scheme)):
+    try:
+        data = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        return int(data["sub"])
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
 Base.metadata.create_all(bind=engine)
 # tasks = []
 # next_id = 1
@@ -157,3 +174,12 @@ def login(form: OAuth2PasswordRequestForm = Depends()):
         raise HTTPException(status_code=401, detail="Wrong username or password")
 
     return {"access_token": create_token(user.id), "token_type": "bearer"}
+
+
+# test case
+@app.get("/me")
+def me(user_id: int = Depends(get_current_user_id)):
+    return {"user_id": user_id}
+
+
+#Ownership: save owner_id on new tasks, and let each user see and change only their own.
