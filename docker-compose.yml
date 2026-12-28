@@ -1,6 +1,7 @@
 services:
   db:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
       MYSQL_DATABASE: task_tracker
@@ -13,6 +14,7 @@ services:
 
   app:
     build: .
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
