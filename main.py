@@ -14,6 +14,8 @@ from auth import SECRET_KEY
 import jwt
 
 
+from fastapi.staticfiles import StaticFiles
+
 class Task(BaseModel):
     title: str
     description: str | None = None
@@ -183,3 +185,5 @@ def me(user_id: int = Depends(get_current_user_id)):
 
 
 #Ownership: save owner_id on new tasks, and let each user see and change only their own.
+
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
