@@ -59,7 +59,7 @@ def health():
 @app.post("/tasks")
 def create_task(task: Task, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
-        new_task = TaskDB(**task.model_dump())
+        new_task = TaskDB(**task.model_dump(), owner_id=user_id)
         db.add(new_task)
         db.commit()
         db.refresh(new_task)
@@ -75,7 +75,7 @@ def create_task(task: Task, user_id: int = Depends(get_current_user_id)):
 # to get all tasks
 def get_all_tasks(user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
-        tasks = db.query(TaskDB).all()
+        tasks = db.query(TaskDB).filter(TaskDB.owner_id == user_id).all()
     return tasks
 
 # @app.get("/tasks/{task_id}")
@@ -93,7 +93,7 @@ def get_task(task_id: int, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         task= db.get(TaskDB, task_id)
 
-    if task is None:
+    if task is None or task.owner_id != user_id:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
 
@@ -111,7 +111,7 @@ def get_task(task_id: int, user_id: int = Depends(get_current_user_id)):
 def update_task(task_id: int, update: Task, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         task = db.get(TaskDB, task_id)
-        if task is None:
+        if task is None or task.owner_id != user_id:
             raise HTTPException(status_code=404, detail="Task not found")
         task.title = update.title
         task.description = update.description
@@ -136,7 +136,7 @@ def update_task(task_id: int, update: Task, user_id: int = Depends(get_current_u
 def delete_task(task_id: int, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         task = db.get(TaskDB, task_id)
-        if task is None:
+        if task is None or task.owner_id != user_id:
             raise HTTPException(status_code=404, detail="Task not found")
         db.delete(task)
         db.commit()
@@ -150,7 +150,7 @@ def signup(user: UserCreate):
         # 1. is username already taken?
         exist = db.query(UserDB).filter(UserDB.username == user.username).first()
         if exist is not None:
-            raise HTTPException(status_code=404, detail="Username already exists")
+            raise HTTPException(status_code=400, detail="Username already exists")
         
         # 2. hash the password
         hashed = password_hash.hash(user.password)
