@@ -11,3 +11,11 @@ class TaskDB(Base):
     description = Column(String(1000), nullable = True)
     done = Column(Boolean, default = False)
     owner_id = Column(Integer, nullable= True)
+
+class UserDB(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+    username = Column(String(50), unique = True, nullable = False)
+    hashed_password = Column(String(255), nullable = False)
+

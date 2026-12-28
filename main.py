@@ -1,12 +1,18 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from database import engine, Base, SessionLocal
-from models import TaskDB
+from auth import password_hash
+from models import TaskDB, UserDB
 
 class Task(BaseModel):
     title: str
     description: str | None = None
     done: bool = False
+
+class UserCreate(BaseModel):
+    username: str
+    password: str
+
 
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
@@ -114,3 +120,25 @@ def delete_task(task_id: int):
         db.delete(task)
         db.commit()
     return {"message": "Task deleted successfully"}
+
+
+# endpoint for signups
+@app.post("/signup", status_code=201)
+def signup(user: UserCreate):
+    with SessionLocal() as db:
+        # 1. is username already taken?
+        exist = db.query(UserDB).filter(UserDB.username == user.username).first()
+        if exist is not None:
+            raise HTTPException(status_code=404, detail="Username already exists")
+        
+        # 2. hash the password
+        hashed = password_hash.hash(user.password)
+
+        # 3. save the new user
+        new_user = UserDB(username=user.username, hashed_password = hashed)
+        db.add(new_user)
+        db.commit()
+        
+     # 4. reply without the password
+    return {"message": "User created successfully", "username": user.username}
+
