@@ -57,7 +57,7 @@ def health():
 
 # create a new task connected to database
 @app.post("/tasks")
-def create_task(task: Task):
+def create_task(task: Task, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         new_task = TaskDB(**task.model_dump())
         db.add(new_task)
@@ -73,7 +73,7 @@ def create_task(task: Task):
 
 @app.get("/tasks")
 # to get all tasks
-def get_all_tasks():
+def get_all_tasks(user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         tasks = db.query(TaskDB).all()
     return tasks
@@ -89,7 +89,7 @@ def get_all_tasks():
 
 @app.get("/tasks/{task_id}")
 # to get a specific task by ID
-def get_task(task_id: int):
+def get_task(task_id: int, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         task= db.get(TaskDB, task_id)
 
@@ -108,7 +108,7 @@ def get_task(task_id: int):
 
 # updating task
 @app.put("/tasks/{task_id}")
-def update_task(task_id: int, update: Task):
+def update_task(task_id: int, update: Task, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         task = db.get(TaskDB, task_id)
         if task is None:
@@ -133,7 +133,7 @@ def update_task(task_id: int, update: Task):
 
 # deleting task
 @app.delete("/tasks/{task_id}")
-def delete_task(task_id: int):
+def delete_task(task_id: int, user_id: int = Depends(get_current_user_id)):
     with SessionLocal() as db:
         task = db.get(TaskDB, task_id)
         if task is None:
